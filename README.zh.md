@@ -1,70 +1,71 @@
 <h1 align="center">DSH × AgentAPI</h1>
 
-<p align="center"><strong>七牛 AgentAPI 的 DeepSeek Harness 插件</strong></p>
+<p align="center"><strong>让 DeepSeek Harness 接入七牛 AgentAPI 云端智能体</strong></p>
 
-<p align="center"><a href="README.md">English</a> · 简体中文</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/@qiniu/dsh-agentapi"><img alt="npm 版本" src="https://img.shields.io/npm/v/%40qiniu%2Fdsh-agentapi?logo=npm"></a>
+  <a href="LICENSE"><img alt="MIT 许可证" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
-通过 DSH 在本地组织任务，让七牛 AgentAPI 托管的智能体在云端执行。你可以从 DSH 调用已有的 Agent 和云环境，也可以随时进入 Portal 查看同一次任务的完整记录。
+<p align="center"><a href="README.md">English</a> · 简体中文 · <a href="https://awesome-dsh-plugin.com/p/qiniu/dsh-agentapi/">DSH 社区插件目录</a></p>
 
-[了解七牛 AgentAPI](https://www.qiniu.com/products/agentapi) · [打开 AgentAPI Portal](https://portal.qiniu.com/agentapi)
+通过这个插件，你可以在 DeepSeek Harness 中使用七牛 AgentAPI 账号下的智能体和云环境。DSH 主智能体可以把任务委派到云端，并在当前对话中接收结果。每个云端智能体在 DSH 中都有独立的子会话，你也可以在 AgentAPI Portal 打开同一次会话，查看执行轨迹、下载交付文件。[了解七牛 AgentAPI](https://www.qiniu.com/products/agentapi)
 
 [![七牛 AgentAPI 产品介绍](assets/agentapi-product.jpg)](https://www.qiniu.com/products/agentapi)
 
-## Install
+## 安装
 
-在 DeepSeek Harness 桌面版打开 **插件 → 添加插件**，输入下方的 npm 包名，点击 **安装**，完成后重启 DSH。
+**桌面版。** 打开 **插件 → 添加插件**，输入下方包名，点击 **安装**，完成后重启 DSH。
 
 ```text
 @qiniu/dsh-agentapi
 ```
 
-输入包名会安装最新版。要固定版本，输入 `@qiniu/dsh-agentapi@0.1.1`。同一输入框也支持 `github:qiniu/dsh-agentapi#v0.1.1`、GitHub Release 安装包网址、已下载的安装包或本地插件目录的绝对路径。[npm 包](https://www.npmjs.com/package/@qiniu/dsh-agentapi) · [GitHub 发行版](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.1)
-
-从 v0.1.0 升级时，请先在当前配置中移除旧插件 `@xgrowthlab/dsh-agentapi`，再添加新版。已有的 AgentAPI 设置和会话记录会保留。
-
-<details>
-<summary>使用 DSH CLI 安装（Web 或桌面版）</summary>
-
-Web 版使用 `web` profile，安装后重启对应的 DSH 服务。
+**Web 版。** 执行以下命令，然后重启 DSH Web 服务。
 
 ```sh
 dsh plugin --profile web add @qiniu/dsh-agentapi
 ```
 
-桌面版使用 `desktop` profile。先启动一次桌面应用并完全退出，执行以下命令，再重新打开应用。
+<details>
+<summary>其他安装方式与 v0.1.0 升级说明</summary>
 
-```sh
-dsh plugin --profile desktop add @qiniu/dsh-agentapi
-```
+- **固定版本** — 在 **添加插件** 中输入 `@qiniu/dsh-agentapi@0.1.1`。只输入包名会安装最新版。
+- **GitHub 或本地安装** — 同一输入框支持 `github:qiniu/dsh-agentapi#v0.1.1`、发行版安装包网址，以及已下载安装包或本地插件目录的绝对路径。[GitHub 发行版](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.1)
+- **桌面版 CLI** — 首次启动桌面应用以初始化配置，完全退出，执行 `dsh plugin --profile desktop add @qiniu/dsh-agentapi`，再重新打开应用。
+- **从 v0.1.0 升级** — 请先在当前配置中移除旧插件 `@xgrowthlab/dsh-agentapi`，再添加新版。DSH 会保留已有的 AgentAPI 设置和会话记录。
 
 </details>
 
-## Quick Start
+## 快速开始
 
-打开 **设置 → 云端智能体**，填入七牛 AgentAPI Key，点击 **保存并连接**。首次使用可保留默认的 **Native** 运行时，插件会在首次委派时准备 Agent 和云环境。已有 Agent 或云环境时，可在 **高级设置** 中选择。[获取 AgentAPI Key](https://portal.qiniu.com/agentapi/settings)
+### 连接 AgentAPI 账号
 
-![DSH 云端智能体设置中的账号连接、运行时、模型和高级设置](assets/connect.png)
+打开 **设置 → 云端智能体**，填入 API Key，点击 **保存并连接**。首次委派时，插件会准备默认智能体和云环境。如果你已经在 AgentAPI 中配置过智能体或环境，可以在 **高级设置** 中选用。[获取 AgentAPI Key](https://portal.qiniu.com/agentapi/settings)
 
-## 在 DSH 中使用 AgentAPI
+![DSH 云端智能体设置中的 API Key、运行时和保存并连接按钮](assets/connect.png)
 
-### 主会话 · 委派与调度
+### 从主会话委派任务
 
-在输入框键入 `/` 并选择 **云端智能体**，或直接用 `/cloud` 描述任务。DSH 主智能体会结合前文和你选中的附件组织委派，由 AgentAPI 创建独立的云端会话执行。任务完成后，结果回到主会话。
+在输入框键入 `/`，选择 **云端智能体**，或直接以 `/cloud` 开头。主智能体会结合对话中的要求和选中的附件组织委派。例如，可以把一份公开仓库的升级指南交给云端整理。
 
-点击顶部的 **子智能体** 即可查看本次会话的成员。带云朵图标的条目运行在 AgentAPI 上。列表显示状态、Token 用量和耗时，点击条目即可进入对应会话。
+```text
+/cloud 对比 github.com/qiniu/dsh-agentapi 的 v0.1.0 和 v0.1.1，写一份升级指南。
+列出用户能感知的变化和迁移步骤，每项附上对应的 Release 或 PR 链接，交付为 Markdown 文件。
+```
 
-![DSH 主会话中的委派入口，以及带云朵标识的子智能体列表](assets/delegate.png)
+点击会话顶部的 **子智能体**。列表中带云朵图标的是 AgentAPI 会话，点击即可查看进展。任务完成后，结果会回到主会话。
 
-### 云端子会话 · 执行与协作
+![DSH 主会话中的云端委派，以及同时列出本地和云端智能体的菜单](assets/delegate.png)
 
-这里展示主智能体交给云端的任务，以及云端智能体实时发出的消息、工具调用和执行结果。运行中可以直接中断，后续可在底部输入框补充要求，继续使用这个 AgentAPI 会话里的上下文和文件。
+### 在云端子会话中继续协作
 
-![DSH 云端子会话中的任务说明、执行结果和消息输入框](assets/session.png)
+子会话中可以实时查看智能体的消息、工具调用和执行结果。你可以中断当前轮次，也可以沿用已有文件和上下文继续追问。
 
-### AgentAPI Portal · 查看云任务
+![云端子会话中已完成的对账任务和底部的消息输入框](assets/session.png)
 
-在云端子会话点击 **查看云端记录**，即可打开这项任务对应的 AgentAPI 会话。也可以登录 Portal，在左侧 **会话** 中找到从 DSH 发起的任务。[进入 AgentAPI Portal](https://portal.qiniu.com/agentapi)
+## AgentAPI Portal
 
-在 **对话** 中回看消息，切到 **轨迹** 可以沿时间线展开模型调用和工具执行详情。**原始事件（JSONL）** 保留逐条事件，生成的报告、表格与补丁可从 **文件** 下载。
+在子会话中点击 **查看云端记录**，即可打开对应的 AgentAPI 会话。切到 **轨迹** 可以查看模型请求和工具调用，切到 **文件** 可以下载智能体生成的报告、表格或补丁。也可以从 Portal 的 **会话** 列表找到由 DSH 发起的任务。[打开 AgentAPI Portal](https://portal.qiniu.com/agentapi)
 
-[![七牛 AgentAPI Portal 的会话轨迹，展示模型调用、工具执行与文件入口](assets/agentapi-portal.jpg)](https://portal.qiniu.com/agentapi)
+[![AgentAPI Portal 中的会话执行轨迹与文件页签](assets/agentapi-portal.jpg)](https://portal.qiniu.com/agentapi)
