@@ -12,17 +12,15 @@ Bring your Qiniu AgentAPI agents and their execution environments into DeepSeek 
 
 ## Install
 
-In DeepSeek Harness Desktop, open **Plugins → Add plugin**, paste the package URL below, and select **Install**. Restart DSH when the installation finishes.
+In DeepSeek Harness Desktop, open **Plugins → Add plugin**, enter the npm package name below, and select **Install**. Restart DSH when installation finishes.
 
 ```text
-https://github.com/qiniu/dsh-agentapi/releases/download/v0.1.1/dsh-agentapi-0.1.1.tgz
+@qiniu/dsh-agentapi
 ```
 
-The same field accepts the GitHub source `github:qiniu/dsh-agentapi#v0.1.1` or the absolute path to a downloaded `.tgz` file or local plugin directory. [Download the release](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.1)
+The package name installs the latest release. To pin a version, enter `@qiniu/dsh-agentapi@0.1.1`. The same field accepts `github:qiniu/dsh-agentapi#v0.1.1`, a GitHub Release tarball URL, or the absolute path to a downloaded tarball or local plugin directory. [View on npm](https://www.npmjs.com/package/@qiniu/dsh-agentapi) · [GitHub Release](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.1)
 
 If you installed v0.1.0, remove `@xgrowthlab/dsh-agentapi` from this profile before adding the new package. Your AgentAPI settings and session history carry over.
-
-**npm distribution.** The registry package name is `@qiniu/dsh-agentapi`. Once the [first npm release](https://github.com/qiniu/dsh-agentapi/issues/1) is available, enter the package name in **Add plugin** or run `dsh plugin --profile web add @qiniu/dsh-agentapi`.
 
 <details>
 <summary>Install with the DSH CLI (Web or Desktop)</summary>
@@ -30,13 +28,13 @@ If you installed v0.1.0, remove `@xgrowthlab/dsh-agentapi` from this profile bef
 For DSH Web, install into the <code>web</code> profile, then restart the corresponding DSH service.
 
 ```sh
-dsh plugin --profile web add https://github.com/qiniu/dsh-agentapi/releases/download/v0.1.1/dsh-agentapi-0.1.1.tgz
+dsh plugin --profile web add @qiniu/dsh-agentapi
 ```
 
 For Desktop, open the app once to initialize its profile, then quit it completely. Run the following command and reopen the app.
 
 ```sh
-dsh plugin --profile desktop add https://github.com/qiniu/dsh-agentapi/releases/download/v0.1.1/dsh-agentapi-0.1.1.tgz
+dsh plugin --profile desktop add @qiniu/dsh-agentapi
 ```
 
 </details>
