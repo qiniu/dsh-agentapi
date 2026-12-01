@@ -4,13 +4,31 @@ import { readFile, mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { defaults, resourceResolver } from '../lib/agentapi.js'
+import { defaults, models, resourceResolver, restoreSettings } from '../lib/agentapi.js'
 import { selectedAttachments, inputFiles } from '../lib/inputs.js'
 import { consume, executeCloud } from '../lib/run.js'
 
 const signal = new AbortController().signal
 const event = (seq, type, rest = {}) => ({ sequence_number: seq, type, id: String(seq), processed_at: '2026-11-26', ...rest })
 const message = (text, kind = 'user') => ({ role: 'user', source: { kind }, content: [{ type: 'text', text }] })
+
+test('runtime selection and retired model preferences use the ModelLink Flash default', () => {
+  const flash = 'deepseek/deepseek-v4.1-flash'
+  for (const [runtime, retired] of [['codex', 'coding-openai/gpt-6.1-sol'], ['claudecode', 'anthropic/claude-opus-5.5[1m]']]) {
+    assert.equal(models[runtime][0], flash)
+    assert.ok(models[runtime].every(id => !id.startsWith('coding-')))
+    const settings = { ...defaults, runtime, model: retired, environmentId: 'env_saved' }
+    assert.deepEqual(restoreSettings({ settings, nativeDefaultApplied: true }), { ...settings, model: flash })
+    for (const model of models[runtime]) {
+      assert.deepEqual(restoreSettings({ settings: { ...settings, model } }), { ...settings, model })
+    }
+  }
+  assert.deepEqual(restoreSettings({}), defaults)
+  const legacy = { ...defaults, runtime: 'claudecode', model: 'anthropic/claude-opus-5.5[1m]' }
+  assert.deepEqual(restoreSettings({ settings: legacy }), defaults)
+  assert.deepEqual(restoreSettings({ settings: { ...legacy, agentId: 'agt_saved' } }),
+    { ...legacy, agentId: 'agt_saved', model: flash })
+})
 
 test('only selected files from the current human message can be resolved', () => {
   const messages = [message('@/previous/secret'), message('@/work/orders.txt @"/work/my notes.txt"'),

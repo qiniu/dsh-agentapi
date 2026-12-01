@@ -30,8 +30,8 @@ dsh plugin --profile web add @qiniu/dsh-agentapi
 <details>
 <summary>Other install options and upgrades from v0.1.0</summary>
 
-- **Pinned version** — Enter `@qiniu/dsh-agentapi@0.1.1` in **Add plugin**. The bare package name installs the latest release.
-- **GitHub or local install** — The same field accepts `github:qiniu/dsh-agentapi#v0.1.1`, the release tarball URL, or an absolute path to a downloaded tarball or plugin directory. [GitHub Release](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.1)
+- **Pinned version** — Enter `@qiniu/dsh-agentapi@0.1.2` in **Add plugin**. The bare package name installs the latest release.
+- **GitHub or local install** — The same field accepts `github:qiniu/dsh-agentapi#v0.1.2`, the release tarball URL, or an absolute path to a downloaded tarball or plugin directory. [GitHub Release](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.2)
 - **Desktop CLI** — Open Desktop once to initialize its profile, quit the app, run `dsh plugin --profile desktop add @qiniu/dsh-agentapi`, and reopen it.
 - **Upgrading from v0.1.0** — Remove `@xgrowthlab/dsh-agentapi` from the same profile before installing the new package. DSH retains your AgentAPI settings and session history.
 

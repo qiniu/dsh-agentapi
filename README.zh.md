@@ -30,8 +30,8 @@ dsh plugin --profile web add @qiniu/dsh-agentapi
 <details>
 <summary>其他安装方式与 v0.1.0 升级说明</summary>
 
-- **固定版本** — 在 **添加插件** 中输入 `@qiniu/dsh-agentapi@0.1.1`。只输入包名会安装最新版。
-- **GitHub 或本地安装** — 同一输入框支持 `github:qiniu/dsh-agentapi#v0.1.1`、发行版安装包网址，以及已下载安装包或本地插件目录的绝对路径。[GitHub 发行版](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.1)
+- **固定版本** — 在 **添加插件** 中输入 `@qiniu/dsh-agentapi@0.1.2`。只输入包名会安装最新版。
+- **GitHub 或本地安装** — 同一输入框支持 `github:qiniu/dsh-agentapi#v0.1.2`、发行版安装包网址，以及已下载安装包或本地插件目录的绝对路径。[GitHub 发行版](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.2)
 - **桌面版 CLI** — 首次启动桌面应用以初始化配置，完全退出，执行 `dsh plugin --profile desktop add @qiniu/dsh-agentapi`，再重新打开应用。
 - **从 v0.1.0 升级** — 请先在当前配置中移除旧插件 `@xgrowthlab/dsh-agentapi`，再添加新版。DSH 会保留已有的 AgentAPI 设置和会话记录。
 

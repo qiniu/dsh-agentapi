@@ -1,4 +1,4 @@
-import { AgentAPI, credential, defaults, endpoint, models, portal, runtimes } from './lib/agentapi.js'
+import { AgentAPI, credential, endpoint, models, portal, restoreSettings, runtimes } from './lib/agentapi.js'
 import { hostModule, installCloud, view } from './lib/provider.js'
 import { repositoryCredentials, selectedAttachments } from './lib/inputs.js'
 import { pausedForParent } from './lib/turn-control.js'
@@ -14,13 +14,8 @@ export async function apply(ctx) {
   const kv = ctx.storage.backend.get('json').kv
   const unit = await kv.open({ name: 'xgrowthlab_agentapi', version: 1, tables: [], hasGlobal: true, layout: 'single' })
   const state = (await unit.loadAll()).global || {}
-  state.settings ??= { ...defaults }
-  if (!state.nativeDefaultApplied) {
-    if (!state.settings.agentId && state.settings.runtime === 'claudecode' && state.settings.model === models.claudecode[0]) {
-      Object.assign(state.settings, { runtime: defaults.runtime, model: defaults.model })
-    }
-    state.nativeDefaultApplied = true
-  }
+  state.settings = restoreSettings(state)
+  state.nativeDefaultApplied = true
   state.tasks ??= {}
   state.resources ??= {}
   let writes = Promise.resolve()
