@@ -134,7 +134,9 @@ export async function apply(ctx) {
     const choices = await Promise.all(Object.entries(regions).map(async ([id, region]) => [id, {
       ...region, configured: !!(await readKey(id)), ...state.regionSelections[id],
     }]))
-    return { settings: state.settings, models, runtimes, portal, regions: Object.fromEntries(choices) }
+    const connections = Object.fromEntries(choices)
+    const { configured, endpoint } = connections[state.settings.region]
+    return { settings: state.settings, models, runtimes, portal, regions: connections, configured, endpoint }
   }
   // Read confirmed totals for visible children, including conversations from older plugin versions.
   const usageReads = new Map()
