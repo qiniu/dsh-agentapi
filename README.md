@@ -31,8 +31,8 @@ dsh plugin --profile web add @qiniu/dsh-agentapi
 <details>
 <summary>Other install options and upgrades from v0.1.0</summary>
 
-- **Pinned version** — Enter `@qiniu/dsh-agentapi@0.1.2` in **Add plugin**. The bare package name installs the latest release.
-- **GitHub or local install** — The same field accepts `github:qiniu/dsh-agentapi#v0.1.2`, the release tarball URL, or an absolute path to a downloaded tarball or plugin directory. [GitHub Release](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.2)
+- **Pinned version** — Enter `@qiniu/dsh-agentapi@0.1.3` in **Add plugin**. The bare package name installs the latest release.
+- **GitHub or local install** — The same field accepts `github:qiniu/dsh-agentapi#v0.1.3`, the release tarball URL, or an absolute path to a downloaded tarball or plugin directory. [GitHub Release](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.3)
 - **Desktop CLI** — Open Desktop once to initialize its profile, quit the app, run `dsh plugin --profile desktop add @qiniu/dsh-agentapi`, and reopen it.
 - **Upgrading from v0.1.0** — Remove `@xgrowthlab/dsh-agentapi` from the same profile before installing the new package. DSH retains your AgentAPI settings and session history.
 
@@ -42,9 +42,9 @@ dsh plugin --profile web add @qiniu/dsh-agentapi
 
 ### Connect your AgentAPI account
 
-Open **Settings → 云端智能体 (Cloud Agents)**, enter your API key, and click **保存并连接 (Save and connect)**. On the first assignment, the plugin prepares a default agent and cloud environment. To use one you already manage in AgentAPI, select it under **高级设置 (Advanced settings)**. [Get an AgentAPI key](https://portal.qiniu.com/agentapi/settings)
+Open **Settings → 云端智能体 (Cloud Agents)**, choose **美西 (US West)** (default) or **扬州 (Yangzhou)** under **账号连接 (Account connection)**, then enter that region’s API key and save. New assignments use the saved region. Existing sessions continue in their original region. On the first assignment, the plugin prepares a default agent and cloud environment. To use one you already manage in AgentAPI, select it under **高级设置 (Advanced settings)**. [Get an AgentAPI key](https://portal.qiniu.com/agentapi/settings)
 
-![DSH settings with the API key field, runtime selector and Save and connect button](assets/connect.png)
+![DSH Cloud Agents settings with US West selected beside Yangzhou above the API key field](assets/connect.png)
 
 ### Delegate from the main conversation
 

@@ -156,6 +156,9 @@ window.__ModuleLoader__.load({
       .xa button.xa-save{color:white;background:#405ead;border-color:#405ead;font-weight:550;padding:8px 16px}.xa summary{cursor:pointer;font-weight:550}.xa details[open]>summary{margin-bottom:10px}
       .xa-field{min-width:0;display:grid;gap:6px;font-size:13px;font-weight:550}.xa-field>*{min-width:0;max-width:100%}.xa button.xa-picker{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px}.xa-picker>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xa-picker svg{flex:none;color:var(--muted)}
       .xa-note{font-size:13px;color:var(--muted)}.xa-error{color:var(--dsw-alias-label-error,#b94b48)}.xa-status{font-size:12px;display:inline-flex;align-items:center;gap:6px}.xa-dot{width:7px;height:7px;background:currentColor;border-radius:50%}.xa-good{color:var(--dsw-alias-label-success,#268667)}
+      .xa-region{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:550}.xa-segments{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;background:color-mix(in srgb,currentColor 4%,transparent)}
+      .xa-segments label{position:relative;display:block;cursor:pointer}.xa-segments input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}.xa-segments span{display:block;border-radius:5px;padding:3px 16px;color:var(--muted)}
+      .xa-segments input:checked+span{color:inherit;background:var(--dsw-alias-bg-base,Canvas);box-shadow:0 1px 3px #0002;font-weight:650}.xa-segments input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
     `
     const style = () => h('style', null, css)
     const link = (url, label) => h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, label + ' ↗')
@@ -251,56 +254,72 @@ window.__ModuleLoader__.load({
         }
         ctx.effect(() => installCatalog(ctx.sessions, call))
         function Settings() {
-          const [info, setInfo] = useState(null), [draft, setDraft] = useState(null), [key, setKey] = useState('')
+          const [info, setInfo] = useState(null), [draft, setDraft] = useState(null), [keys, setKeys] = useState({})
           const [resources, setResources] = useState(null), [busy, setBusy] = useState(false)
           const [advanced, setAdvanced] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
           const accept = value => { setInfo(value); setDraft(value.settings) }
+          const region = draft?.region, connection = info?.regions[region], key = keys[region] || ''
+          const loadResources = !!(connection?.configured && !key && (advanced || draft.agentId || draft.environmentId))
           useEffect(() => {
             const control = new AbortController()
             call('settings', {}, control.signal).then(accept).catch(e => { if (!control.signal.aborted) setError(e.message) })
             return () => control.abort()
           }, [])
           useEffect(() => {
-            if (!info?.configured || (!advanced && !draft?.agentId && !draft?.environmentId)) return
+            setResources(null)
+            if (!loadResources) return
             const control = new AbortController()
-            call('resources', {}, control.signal).then(setResources).catch(e => { if (!control.signal.aborted) setError(e.message) })
+            call('resources', { region }, control.signal).then(items => {
+              if (!control.signal.aborted) setResources({ region, ...items })
+            }).catch(e => { if (!control.signal.aborted) setError(e.message) })
             return () => control.abort()
-          }, [advanced, info])
+          }, [loadResources, region, info])
           const update = patch => { setDraft({ ...draft, ...patch }); setNotice(''); setError('') }
+          function selectRegion(id) {
+            const { agentId = '', environmentId = '' } = info.regions[id]
+            update({ region: id, agentId, environmentId })
+          }
           async function save(event) {
             event.preventDefault()
             setBusy(true); setError(''); setNotice('')
             try {
               accept(await call('save', { key, settings: draft }))
-              setKey(''); setNotice('已连接 AgentAPI，设置已保存。')
+              setKeys({}); setNotice('已连接' + connection.label + '，设置已保存。')
             } catch (e) { setError(e.message) } finally { setBusy(false) }
           }
           if (!draft) return h('p', { role: 'status' }, error || '正在读取 AgentAPI 设置…')
-          const selected = resources?.agents.find(row => row.id === draft.agentId)
+          const switching = region !== info.settings.region
+          const inventory = !key && resources?.region === region ? resources : null
+          const selected = inventory?.agents.find(row => row.id === draft.agentId)
           const resourceSelect = (label, field, items) => h(Picker, { label, value: draft[field],
-            disabled: !info.configured || !!key || !items, onChange: id => update({ [field]: id }),
+            disabled: busy || (!items && !draft[field]), onChange: id => update({ [field]: id }),
             items: [{ id: '', label: '自动创建或复用' }, ...(items || []).map(r => ({ id: r.id, label: r.name }))] })
           return h('form', { className: 'xa xa-page', onSubmit: save }, style(),
             h('header', { className: 'xa-head' }, h('div', null, h('h2', null, '云端智能体'), h('p', { className: 'xa-sub' }, 'AgentAPI')), link(info.portal, '打开 Portal')),
-            h('section', { className: 'xa-box' }, h('div', { className: 'xa-row' }, h('h3', null, '账号连接'), status(info.configured ? '已保存凭证' : '未连接', info.configured)),
-              h('label', null, 'API Key', h('input', { type: 'password', autoComplete: 'off', spellCheck: false, value: key,
-                placeholder: info.configured ? '已保存，可输入新 Key 替换' : '输入 AgentAPI Key',
-                onChange: e => { setKey(e.target.value); setNotice(''); setError('') } })),
-              h('div', { className: 'xa-row' }, h('small', null, '凭证由 DeepSeek Harness 保存。'), link(info.portal + '/settings', '获取 API Key'))),
+            h('section', { className: 'xa-box' }, h('div', { className: 'xa-row' }, h('h3', null, '账号连接'), status(connection.configured ? '已保存凭证' : '未配置凭证', connection.configured)),
+              h('div', { className: 'xa-region', role: 'radiogroup', 'aria-label': '接入区域' }, h('span', null, '接入区域'),
+                h('div', { className: 'xa-segments' }, Object.entries(info.regions).map(([id, item]) =>
+                  h('label', { key: id }, h('input', { type: 'radio', name: 'agentapi-region', checked: region === id,
+                    disabled: busy, onChange: () => selectRegion(id) }), h('span', null, item.label))))),
+              h('label', null, 'API Key', h('input', { type: 'password', autoComplete: 'off', spellCheck: false, value: key, disabled: busy,
+                placeholder: connection.configured ? '已保存' + connection.label + '凭证，可输入新 Key 替换' : '输入' + connection.label + '区域的 API Key',
+                onChange: e => { setKeys({ ...keys, [region]: e.target.value }); setNotice(''); setError('') } })),
+              h('div', { className: 'xa-row' }, h('small', null, switching ? '保存后，新任务将使用' + connection.label + '。已有会话继续使用原区域。' : 'DeepSeek Harness 按区域保存凭证。'), link(info.portal + '/settings', '获取 API Key'))),
             h('section', { className: 'xa-box' }, h('h3', null, '执行配置'),
               h('div', { className: 'xa-cols' },
-                h(Picker, { label: '运行时', value: selected?.runtime || draft.runtime, disabled: !!draft.agentId,
+                h(Picker, { label: '运行时', value: selected?.runtime || draft.runtime, disabled: busy || !!draft.agentId,
                   items: Object.entries(info.runtimes).map(([id, label]) => ({ id, label })),
                   onChange: runtime => update({ runtime, model: info.models[runtime][0] }) }),
-                h(Picker, { label: '模型', value: selected?.model || draft.model, disabled: !!draft.agentId,
+                h(Picker, { label: '模型', value: selected?.model || draft.model, disabled: busy || !!draft.agentId,
                   items: (selected ? [selected.model] : info.models[draft.runtime]).map(id => ({ id, label: id })),
                   onChange: model => update({ model }) })),
               h('p', { className: 'xa-note' }, draft.agentId ? (selected?.description || '沿用所选 Agent 的运行时和模型。') : '首次派发时准备默认 Agent 和云环境。每项任务使用独立 Session。'),
               h('details', { onToggle: e => setAdvanced(e.currentTarget.open) }, h('summary', null, '高级设置'),
-                h('div', { className: 'xa-cols' }, resourceSelect('Agent', 'agentId', resources?.agents), resourceSelect('云环境', 'environmentId', resources?.environments)),
-                h('small', null, info.configured ? '连接地址 · ' + info.endpoint : '先保存并连接，即可选择已有资源。'))),
+                h('div', { className: 'xa-cols' }, resourceSelect('Agent', 'agentId', inventory?.agents), resourceSelect('云环境', 'environmentId', inventory?.environments)),
+                h('small', null, connection.configured && !key ? '接入点 · ' + connection.endpoint : '先保存并连接，即可选择该区域的已有资源。'))),
             h('div', { className: 'xa-row' }, h('span', { role: 'status', className: error ? 'xa-error' : 'xa-sub' }, error || notice),
-              h('button', { className: 'xa-save', disabled: busy || (!info.configured && !key.trim()), type: 'submit' }, busy ? '正在连接…' : '保存并连接')))
+              h('button', { className: 'xa-save', disabled: busy || (!connection.configured && !key.trim()), type: 'submit' },
+                busy ? '正在连接…' : switching ? '保存并切换至' + connection.label : '保存并连接')))
         }
         ctx.slots.inject('settings.section', () => ctx.slots.register({ name: 'settings.section', id: 'xgrowthlab-agentapi', order: 64, label: '云端智能体' }, Settings))
         ctx.slots.inject('settings.section.icon', () => ctx.slots.register({

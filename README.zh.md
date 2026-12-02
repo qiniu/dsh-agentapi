@@ -31,8 +31,8 @@ dsh plugin --profile web add @qiniu/dsh-agentapi
 <details>
 <summary>其他安装方式与 v0.1.0 升级说明</summary>
 
-- **固定版本** — 在 **添加插件** 中输入 `@qiniu/dsh-agentapi@0.1.2`。只输入包名会安装最新版。
-- **GitHub 或本地安装** — 同一输入框支持 `github:qiniu/dsh-agentapi#v0.1.2`、发行版安装包网址，以及已下载安装包或本地插件目录的绝对路径。[GitHub 发行版](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.2)
+- **固定版本** — 在 **添加插件** 中输入 `@qiniu/dsh-agentapi@0.1.3`。只输入包名会安装最新版。
+- **GitHub 或本地安装** — 同一输入框支持 `github:qiniu/dsh-agentapi#v0.1.3`、发行版安装包网址，以及已下载安装包或本地插件目录的绝对路径。[GitHub 发行版](https://github.com/qiniu/dsh-agentapi/releases/tag/v0.1.3)
 - **桌面版 CLI** — 首次启动桌面应用以初始化配置，完全退出，执行 `dsh plugin --profile desktop add @qiniu/dsh-agentapi`，再重新打开应用。
 - **从 v0.1.0 升级** — 请先在当前配置中移除旧插件 `@xgrowthlab/dsh-agentapi`，再添加新版。DSH 会保留已有的 AgentAPI 设置和会话记录。
 
@@ -42,9 +42,9 @@ dsh plugin --profile web add @qiniu/dsh-agentapi
 
 ### 连接 AgentAPI 账号
 
-打开 **设置 → 云端智能体**，填入 API Key，点击 **保存并连接**。首次委派时，插件会准备默认智能体和云环境。如果你已经在 AgentAPI 中配置过智能体或环境，可以在 **高级设置** 中选用。[获取 AgentAPI Key](https://portal.qiniu.com/agentapi/settings)
+打开 **设置 → 云端智能体**，在 **账号连接** 中选择 **美西**（默认）或 **扬州**，填入该区域的 API Key 并保存。切换区域后，新任务使用所选区域，已有会话继续使用创建时的区域。首次委派时，插件会准备默认智能体和云环境。如果你已经在 AgentAPI 中配置过智能体或环境，可以在 **高级设置** 中选用。[获取 AgentAPI Key](https://portal.qiniu.com/agentapi/settings)
 
-![DSH 云端智能体设置中的 API Key、运行时和保存并连接按钮](assets/connect.png)
+![DSH 云端智能体设置，美西和扬州选项并排显示在 API Key 上方](assets/connect.png)
 
 ### 从主会话委派任务
 

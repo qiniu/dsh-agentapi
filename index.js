@@ -1,4 +1,4 @@
-import { AgentAPI, credential, endpoint, models, portal, restoreSettings, runtimes } from './lib/agentapi.js'
+import { AgentAPI, defaults, models, portal, regionInfo, regions, restoreSettings, runtimes } from './lib/agentapi.js'
 import { hostModule, installCloud, view } from './lib/provider.js'
 import { repositoryCredentials, selectedAttachments } from './lib/inputs.js'
 import { pausedForParent } from './lib/turn-control.js'
@@ -15,6 +15,9 @@ export async function apply(ctx) {
   const unit = await kv.open({ name: 'xgrowthlab_agentapi', version: 1, tables: [], hasGlobal: true, layout: 'single' })
   const state = (await unit.loadAll()).global || {}
   state.settings = restoreSettings(state)
+  state.regionSelections ??= {}
+  const { region, agentId, environmentId } = state.settings
+  state.regionSelections[region] = { agentId, environmentId }
   state.nativeDefaultApplied = true
   state.tasks ??= {}
   state.resources ??= {}
@@ -33,13 +36,19 @@ export async function apply(ctx) {
   }
   await persist()
 
-  const readKey = async () => (await ctx.credentials.readRecord(credential))?.key
-  async function snapshot() {
-    const key = await readKey()
-    if (!key) throw new Error('请在 Harness 设置 → 云端智能体 中配置 AgentAPI Key。')
-    return { api: new AgentAPI(key), config: { ...state.settings } }
+  // Dallas keeps the credential slot used before region selection was available.
+  const readKey = async region => (await ctx.credentials.readRecord('dsh-agentapi/' + region))?.key
+  async function apiFor(region = defaults.region) {
+    const { label } = regionInfo(region)
+    const key = await readKey(region)
+    if (!key) throw new Error('请在设置 → 云端智能体中配置' + label + '区域的 API Key。')
+    return new AgentAPI(key, region)
   }
-  const dispatch = installCloud(ctx, { tasks: state.tasks, resources: state.resources, snapshot, persist })
+  async function snapshot() {
+    const config = { ...state.settings }
+    return { api: await apiFor(config.region), config }
+  }
+  const dispatch = installCloud(ctx, { tasks: state.tasks, resources: state.resources, snapshot, apiFor, persist })
 
   function owned(owner, id) {
     const task = Object.hasOwn(state.tasks, id) && state.tasks[id]
@@ -122,7 +131,10 @@ export async function apply(ctx) {
   } })
 
   async function settings() {
-    return { configured: !!(await readKey()), settings: state.settings, models, runtimes, portal, endpoint }
+    const choices = await Promise.all(Object.entries(regions).map(async ([id, region]) => [id, {
+      ...region, configured: !!(await readKey(id)), ...state.regionSelections[id],
+    }]))
+    return { settings: state.settings, models, runtimes, portal, regions: Object.fromEntries(choices) }
   }
   // Read confirmed totals for visible children, including conversations from older plugin versions.
   const usageReads = new Map()
@@ -136,7 +148,7 @@ export async function apply(ctx) {
     if (due.length) {
       // Bound simultaneous reads and the time spent waiting for a page of historical children.
       const timeout = AbortSignal.any([signal, AbortSignal.timeout(3500)])
-      const config = snapshot()
+      const clients = new Map()
       let changed = false
       const queue = due.values()
       await Promise.all(Array.from({ length: Math.min(4, due.length) }, async () => {
@@ -144,7 +156,9 @@ export async function apply(ctx) {
           if (timeout.aborted) break
           usageReads.set(task.id, now)
           try {
-            const { api } = await config
+            const region = task.config?.region ?? defaults.region
+            if (!clients.has(region)) clients.set(region, apiFor(region))
+            const api = await clients.get(region)
             const usage = await readUsage(api, task, timeout)
             if (usage && terminal.has(task.status)) changed = true
           } catch { /* Retain the last confirmed sample while offline. */ }
@@ -158,21 +172,27 @@ export async function apply(ctx) {
     if (method === 'catalog') return catalog(body.ids, signal)
     if (method === 'settings') return settings()
     if (method === 'save') {
-      const value = body.key?.trim() || await readKey()
-      if (!value || !/^[!-~]{1,4096}$/.test(value)) throw new Error('请输入有效的 AgentAPI Key')
-      const api = new AgentAPI(value)
-      await api.request('agents?limit=1', { signal })
-      const { runtime, model, agentId = '', environmentId = '' } = body.settings || {}
+      const { region = defaults.region, runtime, model, agentId = '', environmentId = '' } = body.settings || {}
+      const { label } = regionInfo(region)
+      const value = body.key?.trim() || await readKey(region)
+      if (!value) throw new Error('请输入' + label + '区域的 API Key')
+      if (!/^[!-~]{1,4096}$/.test(value)) throw new Error('请输入有效的 AgentAPI Key')
       if (!Object.hasOwn(models, runtime) || !models[runtime].includes(model)) throw new Error('请选择兼容的运行时和模型')
+      const api = new AgentAPI(value, region)
+      try { await api.request('agents?limit=1', { signal }) } catch (error) {
+        if (error.status === 401) throw new Error(label + '区域的凭证验证失败，请检查该区域的 API Key。')
+        throw error
+      }
       if (agentId) await api.resource('agents', agentId, signal)
       if (environmentId) await api.resource('environments', environmentId, signal)
-      if (body.key?.trim()) await ctx.credentials.modifyRecord(credential, async () => ({ kind: 'api-key', key: value }))
-      state.settings = { runtime, model, agentId, environmentId }
+      if (body.key?.trim()) await ctx.credentials.modifyRecord('dsh-agentapi/' + region, async () => ({ kind: 'api-key', key: value }))
+      state.regionSelections[region] = { agentId, environmentId }
+      state.settings = { region, runtime, model, agentId, environmentId }
       await persist()
       return settings()
     }
     if (method === 'resources') {
-      const { api } = await snapshot()
+      const api = await apiFor(body.region ?? state.settings.region)
       const [agents, environments] = await Promise.all(['agents', 'environments'].map(k => api.inventory(k, signal)))
       return { agents: agents.map(({ id, name, description, runtime, model }) => ({ id, name, description, runtime, model: model?.id })),
         environments: environments.map(({ id, name }) => ({ id, name })) }

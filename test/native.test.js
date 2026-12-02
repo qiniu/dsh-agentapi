@@ -93,7 +93,7 @@ test('an inspected open SSE finishes the child, returns its files and accepts a 
   const posts = []
   const history = []
   const task = { id: 'child', sessionId: 'remote', nativeChild: true, allowPolicyApplied: true,
-    inputFiles: [], files: [], status: 'completed' }
+    config: { region: 'yangzhou' }, inputFiles: [], files: [], status: 'completed' }
   const session = { deriveMessages: () => history }
   let adapter
   const ctx = { on() {}, agents: { get: () => ({ session }) }, subagents: { registerProvider() {} },
@@ -115,13 +115,15 @@ test('an inspected open SSE finishes the child, returns its files and accepts a 
   t.after(() => { server.closeAllConnections(); server.close() })
   let streamSignal, abortCollection
   const api = {
+    endpoint: 'https://agent.qiniuapi.com',
     async send(id, events) {
       assert.equal(id, 'remote')
       assert.equal(events[0].type, 'user.message')
       posts.push(events[0].input.parts[0].text)
       return { data: [{ id: 'input-' + posts.length }] }
     },
-    async fetcher(_, options) {
+    async fetcher(url, options) {
+      assert.equal(new URL(url).origin, api.endpoint)
       streamSignal = options.signal
       const response = await fetch('http://127.0.0.1:' + server.address().port, options)
       void response.clone().text().catch(() => {}) // Same second reader as the DSH network inspector.
@@ -137,7 +139,10 @@ test('an inspected open SSE finishes the child, returns its files and accepts a 
       return [{ id: 'file-' + posts.length, name: 'result-' + posts.length + '.csv' }]
     },
   }
-  installCloud(ctx, { tasks: { child: task }, resources: {}, snapshot: async () => ({ api }), persist: async () => {} },
+  installCloud(ctx, { tasks: { child: task }, resources: {}, apiFor: async region => {
+    assert.equal(region, 'yangzhou')
+    return api
+  }, persist: async () => {} },
     { LlmAdapter: class {} })
   for (const text of ['compare these reports', 'group the differences by product']) {
     history.push({ id: text, role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text }] })
@@ -180,7 +185,7 @@ test('a resumed child reconciles the accepted turn even if its saved cursor is a
     },
     async outputs() { return [{ id: 'report', name: 'report.md' }] },
   }
-  installCloud(ctx, { tasks: { child: task }, resources: {}, snapshot: async () => ({ api }), persist: async () => {} },
+  installCloud(ctx, { tasks: { child: task }, resources: {}, apiFor: async () => api, persist: async () => {} },
     { LlmAdapter: class {} })
   const chunks = await Array.fromAsync(adapter.stream({ sessionId: 'child', signal: AbortSignal.timeout(2500) }))
   assert.match(chunks.find(c => c.type === 'block-end').block.text, /done[\s\S]*report\.md/)
@@ -252,7 +257,7 @@ test('a native stop sends one remote interrupt and records the settled usage on 
     async send(id, events) { posted.push(...events.map(e => e.type)); return { data: [{ id: 'input' }] } },
     async fetcher() { control.abort(); control.signal.throwIfAborted() },
   }
-  installCloud(ctx, { tasks: { child: task }, resources: {}, snapshot: async () => ({ api }), persist: async () => {} },
+  installCloud(ctx, { tasks: { child: task }, resources: {}, apiFor: async () => api, persist: async () => {} },
     { LlmAdapter: class {} })
   observeStep(session, { type: 'step/start', data: { turn: 3, step: 1 } })
   await assert.rejects(Array.fromAsync(adapter.stream({ sessionId: 'child', signal: control.signal })), { name: 'AbortError' })
