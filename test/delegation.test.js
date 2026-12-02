@@ -147,7 +147,7 @@ test('explicit Session fields reach creation verbatim and the first message is s
 
 test('catalog pages expose compact reusable references and preserve server pagination', async () => {
   const { AgentAPI } = await import('../lib/agentapi.js')
-  const api = new AgentAPI('test', async url => {
+  const api = new AgentAPI('test', defaults.region, async url => {
     assert.equal(new URL(url).searchParams.get('page'), 'a+b/c')
     assert.equal(new URL(url).searchParams.get('limit'), '2')
     const rows = url.includes('/agents?') ? [{ id: 'agt_a', name: 'Auditor', version: 4, runtime: 'native',
